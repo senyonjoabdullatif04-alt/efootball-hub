@@ -1,516 +1,1205 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Al-Hidaayah Nursery & Primary School — Report Card PWA (2026–2030)</title>
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eFootball League Hub</title>
+  <!-- Firebase Compat SDKs (optional: activate by pasting your firebaseConfig below) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --gold: #facc15;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); }
+    .container { max-width: 920px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 18px;
+    }
+    #auth-screen { max-width: 460px; margin: 28px auto; }
+    #auth-screen h1 { margin: 0 0 6px; text-align: center; font-size: 1.5rem; }
+    .subtitle { text-align: center; color: var(--muted); margin: 0 0 18px; font-size: 0.88rem; }
+    .auth-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--card-2); padding: 4px; border-radius: 10px; margin-bottom: 16px;
+    }
+    .auth-switch button {
+      background: transparent; color: var(--muted); border: none;
+      padding: 8px; border-radius: 7px; font-weight: 600; cursor: pointer;
+    }
+    .auth-switch button.active { background: var(--accent); color: #0f172a; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 10px 0 4px; }
+    input[type="text"], input[type="email"], input[type="password"], select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card-2);
+      color: var(--text); font-size: 0.94rem;
+    }
+    .team-box {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; margin-top: 8px;
+    }
+    .team-box input { margin-bottom: 6px; font-size: 0.86rem; padding: 8px 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      border: none; border-radius: 8px; padding: 10px 16px;
+      font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; width: 100%; margin-top: 16px; }
+    .btn-success { background: var(--accent-2); color: #052e16; }
+    .auth-form-submit { width: 100%; margin-top: 16px; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); width: 100%; margin-top: 10px; }
+    .btn-gold { background: var(--gold); color: #1e293b; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+    .error-msg { color: #fca5a5; font-size: 0.82rem; margin-top: 10px; min-height: 18px; }
+    .ok-msg { color: #86efac; font-size: 0.82rem; margin-top: 10px; min-height: 18px; }
+    .hint { font-size: 0.76rem; color: var(--muted); margin-top: 12px; text-align: center; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; margin-bottom: 14px;
+    }
+    .topbar h1 { margin: 0; font-size: 1.35rem; }
+    .user-pill {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 0.82rem;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .controls {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; margin-bottom: 12px;
+    }
+    .action-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .leg-toggle { display: flex; gap: 6px; }
+    .leg-btn {
+      background: var(--card-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.78rem; font-weight: 600;
+    }
+    .leg-btn.active { background: var(--accent-2); color: #052e16; border-color: var(--accent-2); }
+    .matchday-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-top: 12px;
+    }
+    .matchday-card:first-child { margin-top: 0; }
+    .leg-heading {
+      font-size: 0.82rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--accent);
+      margin: 0 0 6px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+    }
+    .fixture-row {
+      display: grid; grid-template-columns: 34px 1fr 48px 20px 48px 1fr;
+      align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--border);
+    }
+    .fixture-row:last-child { border-bottom: none; }
+    .match-no { color: var(--muted); font-size: 0.72rem; text-align: center; }
+    .team-home { text-align: right; font-weight: 600; font-size: 0.88rem; }
+    .team-away { text-align: left; font-weight: 600; font-size: 0.88rem; }
+    .player-tag { display: block; font-size: 0.7rem; color: var(--muted); font-weight: 400; }
+    input[type="number"] {
+      width: 48px; padding: 6px; text-align: center; border-radius: 6px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--text); font-weight: 700; font-size: 0.92rem;
+    }
+    .vs { text-align: center; color: var(--muted); font-size: 0.74rem; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    td.left, th.left { text-align: left; }
+    .rank-1 td:first-child { color: var(--gold); font-weight: 700; }
+    .player-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-bottom: 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .player-card.inactive { opacity: 0.65; }
+    .season-card {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 12px;
+    }
+    .season-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .winner-badge {
+      display: inline-block; background: rgba(250, 204, 21, 0.14);
+      color: var(--gold); border: 1px solid rgba(250, 204, 21, 0.45);
+      border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; font-weight: 700;
+    }
+    .hidden { display: none !important; }
+  </style>
 </head>
 <body>
-
-  <!-- LOGIN SCREEN OVERLAY -->
-  <div class="login-overlay no-print" id="loginScreen">
-    <div class="login-card">
-      <h2>Al-Hidaayah Staff Portal</h2>
-      <p class="login-sub">P.O. Box 22024, Naggalama, Mukono • Tel: 256(0)703946628</p>
-
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="loginRole">Role:</label>
-          <select id="loginRole" required>
-            <option value="teacher">Teacher</option>
-            <option value="secretary">Secretary</option>
-            <option value="headteacher">Headteacher</option>
-          </select>
+  <div class="container">
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen" class="card">
+      <h1>eFootball League Hub</h1>
+      <p class="subtitle">Sign in or create your own player account</p>
+      <div class="auth-switch">
+        <button id="switch-login" class="active" onclick="switchAuthTab('login')">Sign In</button>
+        <button id="switch-signup" onclick="switchAuthTab('signup')">Create Account</button>
+      </div>
+      <!-- LOGIN FORM -->
+      <div id="login-form">
+        <label for="login-email">Email</label>
+        <input id="login-email" type="email" placeholder="player@example.com" />
+        <label for="login-password">Password</label>
+        <input id="login-password" type="password" placeholder="Enter password" />
+        <button class="btn btn-primary" onclick="handleLogin()">Sign In</button>
+      </div>
+      <!-- SIGN UP FORM -->
+      <div id="signup-form" class="hidden">
+        <label for="signup-name">Player Name</label>
+        <input id="signup-name" type="text" placeholder="e.g. Kajaaya, Huzair, Musa..." />
+        <label for="signup-email">Email</label>
+        <input id="signup-email" type="email" placeholder="you@example.com" />
+        <label for="signup-password">Password (min 6 characters)</label>
+        <input id="signup-password" type="password" placeholder="Create password" />
+        <label>Team 1 (Club or National Team)</label>
+        <div class="team-box">
+          <input id="search-team1" type="text" placeholder="Search clubs or countries..." oninput="filterTeamSelect(1)" />
+          <select id="signup-team1"></select>
         </div>
-
-        <div class="form-group">
-          <label for="loginPassword">Password:</label>
-          <input type="password" id="loginPassword" required placeholder="••••••••">
+        <label>Team 2 (Club or National Team)</label>
+        <div class="team-box">
+          <input id="search-team2" type="text" placeholder="Search clubs or countries..." oninput="filterTeamSelect(2)" />
+          <select id="signup-team2"></select>
         </div>
-
-        <p class="login-error" id="loginError"></p>
-
-        <button type="submit" class="login-btn">Sign In</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- MAIN APP CONTAINER -->
-  <div id="appContainer" style="display: none;">
-
-    <!-- TOP CONTROL BAR (TRACK, YEAR, TERM, DATES, ROLE, APPROVAL & PRINT) -->
-    <div class="toolbar no-print">
-      <div class="control-group">
-        <label for="trackSelect"><strong>Track:</strong></label>
-        <select id="trackSelect">
-          <option value="secular">Secular Report </option>
-          <option value="theology">Islamic Theology Report </option>
-        </select>
-
-        <!-- 5-YEAR ACADEMIC CYCLE (2026 - 2030) -->
-        <label for="yearSelect"><strong>Year:</strong></label>
-        <select id="yearSelect">
-          <option value="2026">2026</option>
-          <option value="2027">2027</option>
-          <option value="2028">2028</option>
-          <option value="2029">2029</option>
-          <option value="2030">2030</option>
-        </select>
-
-        <label for="termSelect"><strong>Term:</strong></label>
-        <select id="termSelect">
-          <option value="Term 1">Term 1</option>
-          <option value="Term 2">Term 2</option>
-          <option value="Term 3">Term 3</option>
-        </select>
-
-        <label for="termEndDateInput"><strong>Term Ends:</strong></label>
-        <input type="date" id="termEndDateInput">
-
-        <label for="nextTermBeginInput"><strong>Next Term Begins:</strong></label>
-        <input type="date" id="nextTermBeginInput">
-
-        <span class="logged-user-pill" id="activeRoleBadge">Role: Teacher</span>
-        <button type="button" class="logout-btn" id="logoutBtn">Logout</button>
+        <button class="btn btn-success auth-form-submit" onclick="handleSignup()">Create Account & Join League</button>
       </div>
-
-      <!-- ADMIN APPROVAL PANEL (APPROVE ALL / APPROVE ALL EXCEPT / SINGLE PUPIL) -->
-      <div class="control-group head-approval-box" id="headApprovalPanel" style="display: none;">
-        <button type="button" class="approve-btn" id="approveAllBtn">Approve All</button>
-        <button type="button" class="approve-except-btn" id="approveExceptBtn">Approve All Except…</button>
-        <button type="button" class="toggle-pupil-approve-btn" id="togglePupilApproveBtn">Hold This Pupil (Fees)</button>
-      </div>
-
-      <!-- STATUS BADGE -->
-      <div class="status-pill" id="approvalStatusBadge">
-        Status: Pending Admin Approval
-      </div>
-
-      <!-- UPLOAD CONTROLS -->
-      <div class="upload-controls">
-        <label class="file-btn" id="badgeUploadWrap">
-          <span>Upload Badge</span>
-          <input type="file" id="badgeInput" accept="image/*" hidden>
-        </label>
-        <label class="file-btn" id="teacherSigWrap">
-          <span>Teacher Sign</span>
-          <input type="file" id="teacherSigInput" accept="image/*" hidden>
-        </label>
-        <label class="file-btn" id="headSigWrap">
-          <span>Head Sign</span>
-          <input type="file" id="headSigInput" accept="image/*" hidden>
-        </label
-        <label class="file-btn" id="stampWrap">
-          <span>School Stamp</span>
-          <input type="file" id="stampInput" accept="image/*" hidden>
-        </label>
-      </div>
-
-      <!-- PRINT BUTTON (Secretary only, after Admin approval for active pupil) -->
-      <button class="print-btn" id="printBtn" onclick="handlePrint()" disabled>
-        Print / Save PDF
-      </button>
-    </div>
-
-    <!-- PUPIL ROSTER BAR (CLASS FILTER, VIEW SWITCHER, ADD/REMOVE & CARRY OVER) -->
-    <div class="toolbar no-print roster-bar" id="pupilRosterBar">
-      <div class="control-group">
-        <label for="classFilterSelect"><strong>Class Filter:</strong></label>
-        <select id="classFilterSelect">
-          <option value="ALL">All Classes</option>
-          <option value="P.1">Primary One (P.1)</option>
-          <option value="P.2">Primary Two (P.2)</option>
-          <option value="P.3">Primary Three (P.3)</option>
-          <option value="P.4">Primary Four (P.4)</option>
-          <option value="P.5">Primary Five (P.5)</option>
-          <option value="P.6">Primary Six (P.6)</option>
-          <option value="P.7">Primary Seven (P.7)</option>
-        </select>
-
-        <label for="viewModeSelect"><strong>View:</strong></label>
-        <select id="viewModeSelect">
-          <option value="card">Individual Report Card</option>
-          <option value="marksheet">Subject Mark Sheet (Teacher Entry)</option>
-          <option value="ranksheet">Class Rank Sheet</option>
-        </select>
-
-        <label for="pupilSelect"><strong>Select Pupil:</strong></label>
-        <select id="pupilSelect"></select>
-
-        <input type="text" id="newPupilName" placeholder="New pupil name (English)...">
-        <input type="text" id="newPupilNameAr" dir="rtl" lang="ar" placeholder="الاسم بالعربية (اختياري)">
-        <input type="text" id="newPupilClass" placeholder="Class (e.g. P.2 or P.5)" style="width: 115px;">
-        <input type="text" id="newPupilReg" placeholder="Reg / Index No" style="width: 115px;">
-
-        <button type="button" class="add-pupil-btn" id="addPupilBtn">+ Add Pupil</button>
-        <button type="button" class="remove-pupil-btn" id="removePupilBtn">- Remove Pupil</button>
-        <button type="button" class="carry-over-btn" id="carryOverBtn">
-          Carry Over Returning Pupils to Next Term
-        </button>
-
-        <label class="promote-toggle" id="promoteToggleWrap">
-          <input type="checkbox" id="promoteClassesCheckbox" checked>
-          <span>Promote classes (Term 3 → Term 1)</span>
-        </label>
-      </div>
-      <span class="save-notice" id="saveNotice">Saved locally (5-Year Archive: 2026–2030)</span>
-    </div>
-
-    <!-- ADMIN PASSWORD SETTINGS PANEL -->
-    <div class="toolbar no-print password-manager-bar" id="passwordManagerPanel" style="display: none;">
-      <strong>Change Staff Passwords:</strong>
-
-      <div class="control-group">
-        <select id="targetRoleSelect">
-          <option value="teacher">Teacher</option>
-          <option value="secretary">Secretary</option>
-          <option value="headteacher">Headteacher</option>
-        </select>
-
-        <input type="password" id="newRolePassword" placeholder="New password (min 4 chars)" minlength="4">
-        <button type="button" class="save-pw-btn" id="savePasswordBtn">
-          Update Password
-        </button>
-        <span class="pw-feedback" id="pwFeedback"></span>
-      </div>
-    </div>
-
-    <!-- ADMIN BACKUP & RESTORE PANEL (2026–2030 ARCHIVE) -->
-    <div class="toolbar no-print backup-manager-bar" id="backupManagerPanel" style="display: none;">
-      <strong>5-Year Archive (2026–2030):</strong>
-
-      <div class="control-group">
-        <button type="button" class="backup-btn" id="backupDataBtn">Backup 5-Year Data</button>
-        <label class="file-btn restore-btn" id="restoreDataWrap">
-          <span>Restore Backup</span>
-          <input type="file" id="restoreDataInput" accept=".json,application/json" hidden>
-        </label>
-        <span class="backup-feedback" id="backupFeedback"></span>
-      </div>
-    </div>
-
-    <!-- PRINTABLE INDIVIDUAL REPORT CARD -->
-    <div class="report-card" id="reportCard">
-      <div class="header-with-badge">
-        <div class="badge-slot">
-          <img id="badgeImg" class="badge-preview" alt="">
-          <span class="badge-placeholder" id="badgePlaceholder">SCHOOL BADGE</span>
-        </div>
-
-        <div class="header-text">
-          <h1 contenteditable="true" id="schoolNameHeading">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
-          <p class="school-contact" contenteditable="true" id="schoolContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
-          <p id="reportTrackSubtitle">SECULAR ACADEMIC REPORT CARD (END OF TERM)</p>
-        </div>
-
-        <div class="badge-spacer"></div>
-      </div>
-
-      <!-- BILINGUAL STUDENT & TERM INFO (ENGLISH LEFT / ARABIC RIGHT) -->
-      <div class="student-info" id="studentInfoBlock">
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Pupil's Name:</strong>
-            <span id="displayPupilNameEn">Amina Namukasa</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>اسم التلميذ:</strong>
-            <span id="displayPupilNameAr">أمينة ناموكاسا</span>
-          </div>
-        </div>
-
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Class:</strong>
-            <span id="displayPupilClassEn">Primary Seven (P.7)</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>الصف:</strong>
-            <span id="displayPupilClassAr">الصف السابع الابتدائي (P.7)</span>
-          </div>
-        </div>
-
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Index / Reg No:</strong>
-            <span id="displayPupilRegEn">2026-001</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>رقم التسجيل:</strong>
-            <span id="displayPupilRegAr">2026-001</span>
-          </div>
-        </div>
-
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Term / Year:</strong>
-            <span id="displayTermYearEn">Term 1 - 2026</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>الفصل / السنة:</strong>
-            <span id="displayTermYearAr">الفصل الأول - 2026</span>
-          </div>
-        </div>
-
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Term Ended On:</strong>
-            <span id="displayTermEndEn">-</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>تاريخ نهاية الفصل:</strong>
-            <span id="displayTermEndAr">-</span>
-          </div>
-        </div>
-
-        <div class="info-row">
-          <div class="info-en">
-            <strong>Next Term Begins:</strong>
-            <span id="displayNextTermBeginEn">-</span>
-          </div>
-          <div class="info-ar" dir="rtl" lang="ar">
-            <strong>بداية الفصل القادم:</strong>
-            <span id="displayNextTermBeginAr">-</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- TRACK 1: SECULAR SUBJECTS (LOWER P.1–P.3 & UPPER P.4–P.7) -->
-      <div id="secularPanel">
-        <h3 class="section-heading secular-heading" id="secularHeading">
-          SECULAR SUBJECTS — END-OF-TERM RESULTS
-        </h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th class="center">Mid-Term (/100)</th>
-              <th class="center">End-of-Term (/100)</th>
-              <th class="center">End-Term Score (/100)</th>
-              <th class="center">Grade</th>
-              <th class="center">Subj. Rank</th>
-              <th>Remark</th>
-            </tr>
-          </thead>
-          <tbody id="secularBody"></tbody>
-        </table>
-      </div>
-
-      <!-- TRACK 2: ISLAMIC THEOLOGY SUBJECTS -->
-      <div id="theologyPanel" style="display: none;">
-        <h3 class="section-heading theology-heading">
-          ISLAMIC THEOLOGY SUBJECTS — العلوم الشرعية (END OF TERM)
-        </h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Subject / المادة</th>
-              <th class="center">Mid-Term / منتصف</th>
-              <th class="center">End-of-Term / نهاية</th>
-              <th class="center">End-Term Score / الدرجة</th>
-              <th class="center">Grade / التقدير</th>
-              <th class="center">Subj. Rank / الترتيب</th>
-              <th>Remark / الملاحظة</th>
-            </tr>
-          </thead>
-          <tbody id="theologyBody"></tbody>
-        </table>
-      </div>
-
-      <!-- SUMMARY FOR ACTIVE REPORT CARD -->
-      <div class="summary-box">
-        <div><span id="lblMidTotal">Mid-Term Total:</span> <strong id="midTotalDisplay">0 / 400</strong></div>
-        <div><span id="lblEndTotal">End-Term Total:</span> <strong id="endTotalDisplay">0 / 400</strong></div>
-        <div><span id="lblFinalAvg">End-Term Average:</span> <strong id="finalAvgDisplay">0%</strong></div>
-      </div>
-
-      <div class="summary-box overall-highlight">
-        <div><span id="lblAgg">Aggregate:</span> <strong id="aggDisplay">0</strong></div>
-        <div><span id="lblDiv">Division:</span> <strong id="divDisplay">-</strong></div>
-        <div>
-          <span id="lblRank">Class Rank:</span>
-          <strong id="rankUnlockedDisplay" style="display: none;">1 / 1</strong>
-          <strong id="rankLockedText" class="locked-text">Awaiting Admin Approval</strong>
-        </div>
-      </div>
-
-      <!-- FREE-TEXT COMMENTS -->
-      <div class="comments-section">
-        <div class="comment-box">
-          <label for="teacherComment"><strong id="lblTeacherComment">Class Teacher's Comment:</strong></label>
-          <textarea id="teacherComment" rows="2" placeholder="Type class teacher's comment here..."></textarea>
-        </div>
-        <div class="comment-box">
-          <label for="headComment"><strong id="lblHeadComment">Headteacher's Comment:</strong></label>
-          <textarea id="headComment" rows="2" placeholder="Type headteacher's comment here..."></textarea>
-        </div>
-      </div>
-
-      <!-- SIGNATURES & STAMP -->
-      <div class="footer-auth">
-        <div class="auth-block">
-          <img id="teacherSigImg" class="sig-preview" alt="">
-          <div class="sig-line" id="lblTeacherSig">Class Teacher's Signature</div>
-        </div>
-
-        <div class="stamp-block">
-          <img id="stampImg" class="stamp-preview" alt="">
-          <div class="stamp-placeholder" id="lblStamp">OFFICIAL SCHOOL STAMP</div>
-        </div>
-
-        <div class="auth-block">
-          <img id="headSigImg" class="sig-preview" alt="">
-          <div class="sig-line" id="lblHeadSig">Headteacher's Signature</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- TEACHER SUBJECT MARK SHEET (AUTO-POPULATES REPORT CARDS) -->
-    <div class="report-card mark-sheet-card" id="subjectMarkSheet" style="display: none;">
-      <div class="header-with-badge">
-        <div class="badge-slot">
-          <img id="markSheetBadgeImg" class="badge-preview" alt="">
-          <span class="badge-placeholder" id="markSheetBadgePlaceholder">SCHOOL BADGE</span>
-        </div>
-
-        <div class="header-text">
-          <h1 id="markSheetSchoolTitle">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
-          <p class="school-contact" id="markSheetContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
-          <p id="markSheetSubtitle">SUBJECT MARK SHEET — PAPER ENTRY</p>
-        </div>
-        
-        <div class="badge-spacer"></div>
-      </div>
-
-      <div class="mark-sheet-controls no-print">
-        <div class="control-group">
-          <label for="markSheetSubjectSelect"><strong>Select Subject / Paper:</strong></label>
-          <select id="markSheetSubjectSelect"></select>
-        </div>
-        <span class="auto-sync-note" id="markSheetSyncNote">
-          Marks save automatically and update every pupil's report card.
-        </span>
-      </div>
-
-      <div class="rank-sheet-meta">
-        <div><strong>Track:</strong> <span id="msTrackLabel">Secular (English)</span></div>
-        <div><strong>Class:</strong> <span id="msClassLabel">All Classes</span></div>
-        <div><strong>Term / Year:</strong> <span id="msTermYearLabel">Term 1 - 2026</span></div>
-      </div>
-
-      <table class="mark-sheet-table">
-        <thead>
-          <tr>
-            <th class="center">#</th>
-            <th>Pupil Name</th>
-            <th>Class</th>
-            <th class="center">Mid-Term (/100)</th>
-            <th class="center">End-of-Term (/100)</th>
-            <th class="center">Grade (End)</th>
-            <th class="center">Remark</th>
-          </tr>
-        </thead>
-        <tbody id="markSheetBody"></tbody>
-      </table>
-    </div>
-
-    <!-- PRINTABLE CLASS RANK SHEET & OVERALL SUBJECT PERFORMANCE (P.1–P.7) -->
-    <div class="report-card rank-sheet-card" id="classRankSheet" style="display: none;">
-      <div class="header-with-badge">
-        <div class="badge-slot">
-          <img id="sheetBadgeImg" class="badge-preview" alt="">
-          <span class="badge-placeholder" id="sheetBadgePlaceholder">SCHOOL BADGE</span>
-        </div>
-
-        <div class="header-text">
-          <h1 id="sheetSchoolTitle">AL-HIDAAYAH NURSERY AND PRIMARY SCHOOL</h1>
-          <p class="school-contact" id="sheetContactLine">P.O. Box 22024, Naggalama, Mukono • Tel: 0703946628</p>
-          <p id="sheetSubtitle">CLASS RANK SHEET — P.1–P.7</p>
-        </div>
-
-        <div class="badge-spacer"></div>
-      </div>
-
-      <div class="rank-sheet-meta">
-        <div><strong>Track:</strong> <span id="sheetTrackLabel">Secular (English)</span></div>
-        <div><strong>Class:</strong> <span id="sheetClassLabel">All Classes</span></div>
-        <div><strong>Term / Year:</strong> <span id="sheetTermYearLabel">Term 1 - 2026</span></div>
-      </div>
-
-      <div class="rank-sheet-actions no-print">
-        <button type="button" class="csv-btn" id="downloadCsvBtn" disabled>
-          Download Rank Sheet CSV
-        </button>
-        <span class="csv-feedback" id="csvFeedback"></span>
-      </div>
-
-      <div id="rankSheetLockedBanner" class="sheet-locked-banner" style="display: none;">
-        Ranks are locked until the Admin / Headteacher approves this track and term.
-      </div>
-
-      <table class="rank-sheet-table">
-        <thead>
-          <tr>
-            <th class="center">Rank</th>
-            <th>Pupil Name</th>
-            <th>Class</th>
-            <th class="center">Mid-Term</th>
-            <th class="center">End-of-Term</th>
-            <th class="center">End-Term Avg</th>
-            <th class="center">Aggregate</th>
-            <th class="center">Division</th>
-          </tr>
-        </thead>
-        <tbody id="rankSheetBody"></tbody>
-      </table>
-
-      <div class="school-perf-block" id="schoolSubjectPerfBlock">
-        <h3 class="section-heading perf-heading" id="schoolSubjectPerfHeading">
-          OVERALL SCHOOL PERFORMANCE BY SUBJECT
-        </h3>
-        <table class="perf-table">
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th class="center">Pupils</th>
-              <th class="center">School Mid Avg</th>
-              <th class="center">School End Avg</th>
-              <th class="center">Highest End Score</th>
-              <th class="center">Distinctions (D1–D2)</th>
-              <th class="center">Pass Rate (≥40%)</th>
-            </tr>
-          </thead>
-          <tbody id="schoolSubjectPerfBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- ADMIN "APPROVE ALL EXCEPT (SCHOOL FEES HOLD)" MODAL -->
-  <div class="modal-overlay no-print" id="approveExceptModal" style="display: none;">
-    <div class="modal-card">
-      <h3>Approve All Except (Hold for School Fees)</h3>
-      <p class="modal-sub">
-        Tick the pupils whose report cards should <strong>remain locked / held</strong> due to school fees. Unchecked pupils will be approved for printing.
+      <div id="auth-error" class="error-msg"></div>
+      <div id="auth-ok" class="ok-msg"></div>
+      <p class="hint">
+        Mode: <strong id="mode-label">Local (Single Device)</strong><br />
+        Add your Firebase config inside the script to sync accounts & scores across all phones.
       </p>
-
-      <div class="except-checklist" id="exceptChecklist"></div>
-
-      <div class="modal-actions">
-        <button type="button" class="logout-btn" id="cancelExceptBtn">Cancel</button>
-        <button type="button" class="approve-btn" id="applyExceptBtn">Apply Approval</button>
+    </div>
+    <!-- MAIN APP -->
+    <div id="app-screen" class="hidden">
+      <div class="topbar">
+        <div>
+          <h1>eFootball League Hub</h1>
+          <div id="league-summary" style="font-size:0.78rem;color:var(--muted)"></div>
+        </div>
+        <div class="user-pill">
+          <span id="current-user-name"></span>
+          <button class="btn btn-secondary btn-sm" style="width:auto;margin:0;" onclick="handleLogout()">Logout</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('fixtures', this)">Fixtures</button>
+        <button class="tab-btn" onclick="showTab('players', this)">Player Table</button>
+        <button class="tab-btn" onclick="showTab('teams', this)">Team Table</button>
+        <button class="tab-btn" onclick="showTab('roster', this)">Players</button>
+        <button id="tab-winners" class="tab-btn" onclick="showTab('winners', this)">Season Winners</button>
+      </div>
+      <!-- FIXTURES TAB -->
+      <div id="fixtures" class="card">
+        <div class="controls">
+          <div class="leg-toggle">
+            <button id="leg-1" class="leg-btn" onclick="setMode(1)">1st Leg Only</button>
+            <button id="leg-2" class="leg-btn active" onclick="setMode(2)">Home & Away (Both Legs)</button>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-gold btn-sm" onclick="openSeasonWinners()">Season Winners</button>
+            <button class="btn btn-secondary btn-sm" style="width:auto;margin:0;" onclick="saveSeasonSnapshot()">Save Season</button>
+            <button class="btn btn-success btn-sm" onclick="startNewSeason()">Start New Season</button>
+            <button class="btn btn-danger btn-sm" onclick="resetScores()">Reset Scores</button>
+          </div>
+        </div>
+        <div id="fixture-list"></div>
+      </div>
+      <!-- PLAYER STANDINGS TAB -->
+      <div id="players" class="card hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="left">Player</th>
+                <th>P</th><th>W</th><th>D</th><th>L</th>
+                <th>GF</th><th>GA</th><th>GD</th><th>PTS</th>
+              </tr>
+            </thead>
+            <tbody id="player-standings"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- TEAM STANDINGS TAB -->
+      <div id="teams" class="card hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="left">Team (Player)</th>
+                <th>P</th><th>W</th><th>D</th><th>L</th>
+                <th>GF</th><th>GA</th><th>GD</th><th>PTS</th>
+              </tr>
+            </thead>
+            <tbody id="team-standings"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- PLAYERS / ROSTER TAB -->
+      <div id="roster" class="card hidden">
+        <div id="roster-list"></div>
+        <p class="hint" style="text-align:left;margin-top:12px;">
+          Players can tap their status button to deactivate or reactivate themselves. New player joining? Tap <strong>Logout → Create Account</strong> to pick 2 unique clubs or countries.
+        </p>
+      </div>
+      <!-- SEASON WINNERS TAB -->
+      <div id="winners" class="card hidden">
+        <div class="controls">
+          <div>
+            <h2 style="margin:0;font-size:1.1rem;">Season Winners & Archive</h2>
+            <div style="font-size:0.78rem;color:var(--muted)">Review champions from saved seasons or snapshot the current run.</div>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-gold btn-sm" onclick="saveSeasonSnapshot()">Save Current Season</button>
+            <button class="btn btn-success btn-sm" onclick="startNewSeason()">Start New Season</button>
+          </div>
+        </div>
+        <div id="winners-list"></div>
       </div>
     </div>
   </div>
-
-  <script src="app.js"></script>
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch((err) => console.error("SW error:", err));
+    // ============================================================
+    // 1. OPTIONAL FIREBASE CONFIG
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyDyyBOmxP7XBBUvOQqrIO5Hq3lXUILgfTE",
+      authDomain: "efootball-league-d85f9.firebaseapp.com",
+      databaseurl: "https://efootball-league-d85f9-default-rtdb.firebaseio.com",
+      projectId: "efootball-league-d85f9",
+      storageBucket: "efootball-league-d85f9.firebasestorage.app",
+      messagingSenderId: "1080255152037",
+      appId: "1:1080255152037:web:03cb0c391d9b82f844724c",
+      measurementId: "G-PMKS55ZXKZ"
+    };
+    const useFirebase = Boolean(firebaseConfig.apiKey);
+    let auth = null;
+    let db = null;
+    if (useFirebase && typeof firebase !== "undefined") {
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.database();
+      document.getElementById("mode-label").textContent = "Firebase Live Sync";
+    }
+    // ============================================================
+    // 2. INTERNATIONAL LEAGUES & NATIONAL TEAMS CATALOG
+    // ============================================================
+    const TEAM_CATALOG = {
+      "Premier League": [
+        "Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton & Hove Albion",
+        "Chelsea", "Crystal Palace", "Everton", "Fulham", "Liverpool",
+        "Manchester City", "Manchester United", "Newcastle United", "Nottingham Forest",
+        "Tottenham Hotspur", "West Ham United", "Wolverhampton Wanderers"
+      ],
+      "La Liga": [
+        "Athletic Bilbao", "Atletico Madrid", "Barcelona", "Real Betis",
+        "Real Madrid", "Real Sociedad", "Sevilla", "Valencia", "Villarreal"
+      ],
+      "Bundesliga": [
+        "Bayer Leverkusen", "Bayern Munich", "Borussia Dortmund", "Eintracht Frankfurt",
+        "RB Leipzig", "VfB Stuttgart", "VfL Wolfsburg"
+      ],
+      "Serie A": [
+        "AC Milan", "AS Roma", "Atalanta", "Bologna", "Fiorentina",
+        "Inter Milan", "Juventus", "Lazio", "Napoli"
+      ],
+      "Ligue 1": [
+        "AS Monaco", "Lille", "Lyon", "Marseille", "Nice", "Paris Saint-Germain"
+      ],
+      "Other Top Clubs": [
+        "Ajax", "Benfica", "Celtic", "FC Porto", "Feyenoord", "Galatasaray",
+        "PSV Eindhoven", "Sporting CP", "Al-Hilal", "Al-Nassr", "Inter Miami"
+      ],
+      "National Teams (Countries)": [
+        "Argentina", "Australia", "Austria", "Belgium", "Brazil", "Cameroon",
+        "Canada", "Chile", "Colombia", "Croatia", "Denmark", "Ecuador", "Egypt",
+        "England", "France", "Germany", "Ghana", "Italy", "Ivory Coast", "Japan",
+        "Mexico", "Morocco", "Netherlands", "Nigeria", "Norway", "Poland",
+        "Portugal", "Qatar", "Saudi Arabia", "Senegal", "South Korea", "Spain",
+        "Sweden", "Switzerland", "Turkey", "Uganda", "Ukraine", "United States",
+        "Uruguay", "Wales"
+      ]
+    };
+    // ============================================================
+    // 3. PLAYERS, CUSTOM MATCHDAYS, SEASON META & STORAGE
+    // ============================================================
+    const DEFAULT_PLAYERS = [
+      { id: "kajaaya", name: "Kajaaya", teams: ["Barcelona", "Arsenal"], active: true },
+      { id: "huzair", name: "Huzair", teams: ["Liverpool", "Tottenham Hotspur"], active: true },
+      { id: "abdul-latif", name: "Abdul Latif", teams: ["Real Madrid", "Bayern Munich"], active: true }
+    ];
+    const CUSTOM_FIRST_LEG_MATCHDAYS = [
+      {
+        matchday: 1,
+        matches: [
+          { home: "Barcelona", away: "Liverpool" },
+          { home: "Real Madrid", away: "Barcelona" },
+          { home: "Real Madrid", away: "Liverpool" }
+        ]
+      },
+      {
+        matchday: 2,
+        matches: [
+          { home: "Tottenham Hotspur", away: "Arsenal" },
+          { home: "Arsenal", away: "Bayern Munich" },
+          { home: "Bayern Munich", away: "Tottenham Hotspur" }
+        ]
+      },
+      {
+        matchday: 3,
+        matches: [
+          { home: "Liverpool", away: "Arsenal" },
+          { home: "Real Madrid", away: "Arsenal" },
+          { home: "Tottenham Hotspur", away: "Real Madrid" }
+        ]
+      },
+      {
+        matchday: 4,
+        matches: [
+          { home: "Barcelona", away: "Bayern Munich" },
+          { home: "Arsenal", away: "Liverpool" },
+          { home: "Bayern Munich", away: "Liverpool" }
+        ]
+      }
+    ];
+    const DEFAULT_SCORES = {
+      "barcelona__vs__liverpool_l1": { h: 2, a: 2 },
+      "real-madrid__vs__barcelona_l1": { h: 1, a: 0 },
+      "real-madrid__vs__liverpool_l1": { h: 3, a: 1 },
+      "tottenham-hotspur__vs__arsenal_l1": { h: 2, a: 5 },
+      "arsenal__vs__bayern-munich_l1": { h: 2, a: 0 },
+      "bayern-munich__vs__tottenham-hotspur_l1": { h: 1, a: 0 },
+      "liverpool__vs__arsenal_l1": { h: 2, a: 1 },
+      "real-madrid__vs__arsenal_l1": { h: 0, a: 3 }
+    };
+    const KEYS = {
+      players: "ef_players_v10",
+      scores: "ef_scores_v10",
+      history: "ef_history_v10",
+      seasonMeta: "ef_season_meta_v10",
+      accounts: "ef_local_accounts_v10",
+      session: "ef_session_v10"
+    };
+    let players = JSON.parse(localStorage.getItem(KEYS.players) || "null") || DEFAULT_PLAYERS;
+    let scores = JSON.parse(localStorage.getItem(KEYS.scores) || "null") || DEFAULT_SCORES;
+    let seasonHistory = JSON.parse(localStorage.getItem(KEYS.history) || "[]");
+    let seasonMeta = JSON.parse(localStorage.getItem(KEYS.seasonMeta) || "null") || {
+      seasonNumber: 1,
+      useCustomFirstSeason: true,
+      pairings: null
+    };
+    let localAccounts = JSON.parse(localStorage.getItem(KEYS.accounts) || "{}");
+    let legMode = 2;
+    function slugify(str) {
+      return str.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-");
+    }
+    function isTeamTakenByOther(teamName, excludePlayerId) {
+      const target = (teamName || "").trim().toLowerCase();
+      return players.some(function (p) {
+        if (excludePlayerId && p.id === excludePlayerId) return false;
+        return p.teams.some(function (t) {
+          return t.trim().toLowerCase() === target;
+        });
       });
+    }
+    function populateTeamSelects(filterText, slot) {
+      const q = (filterText || "").trim().toLowerCase();
+      const targets = slot ? [slot] : [1, 2];
+      targets.forEach(function (n) {
+        const select = document.getElementById("signup-team" + n);
+        const prev = select.value;
+        select.innerHTML = "";
+        Object.keys(TEAM_CATALOG).forEach(function (group) {
+          const teams = TEAM_CATALOG[group];
+          const matches = teams.filter(function (t) {
+            return !q || t.toLowerCase().indexOf(q) !== -1 || group.toLowerCase().indexOf(q) !== -1;
+          });
+          if (matches.length === 0) return;
+
+          const optgroup = document.createElement("optgroup");
+          optgroup.label = group;
+          matches.forEach(function (team) {
+            const taken = isTeamTakenByOther(team, null);
+            const opt = document.createElement("option");
+            opt.value = team;
+            opt.textContent = taken ? team + " (Taken)" : team;
+            opt.disabled = taken;
+            optgroup.appendChild(opt);
+          });
+          select.appendChild(optgroup);
+        });
+
+        let selectedOk = false;
+        for (let i = 0; i < select.options.length; i++) {
+          if (select.options[i].value === prev && !select.options[i].disabled) {
+            select.value = prev;
+            selectedOk = true;
+            break;
+          }
+        }
+        if (!selectedOk) {
+          for (let i = 0; i < select.options.length; i++) {
+            if (!select.options[i].disabled) {
+              select.selectedIndex = i;
+              if (n === 2) {
+                const t1Val = document.getElementById("signup-team1").value;
+                for (let j = i; j < select.options.length; j++) {
+                  if (!select.options[j].disabled && select.options[j].value !== t1Val) {
+                    select.selectedIndex = j;
+                    break;
+                  }
+                }
+              }
+              break;
+            }
+          }
+        }
+      });
+    }
+    
+    function filterTeamSelect(slot) {
+      const q = document.getElementById("search-team" + slot).value;
+      populateTeamSelects(q, slot);
+    }
+
+    populateTeamSelects("", null);
+
+    function findOwnerByTeam(teamName, playerList) {
+      const list = playerList || players;
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].active === false) continue;
+        if (list[i].teams.indexOf(teamName) !== -1) {
+          return list[i].name;
+        }
+      }
+      return null;
+    }
+
+    function buildCrossPlayerPairings(playerList) {
+      const pairs = [];
+      for (let i = 0; i < playerList.length; i++) {
+        for (let j = i + 1; j < playerList.length; j++) {
+          const p1 = playerList[i];
+          const p2 = playerList[j];
+          if (p1.active === false || p2.active === false) continue;
+
+          p1.teams.forEach(function (t1) {
+            p2.teams.forEach(function (t2) {
+              pairs.push({ home: t1, homePlayer: p1.name, away: t2, awayPlayer: p2.name });
+            });
+          });
+        }
+      }
+      return pairs;
+    }
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function groupIntoMatchdays(pairings, perMatchday) {
+      const size = perMatchday || 3;
+      const firstLeg = [];
+      const secondLeg = [];
+      const firstMatchdays = [];
+      const secondMatchdays = [];
+
+      for (let i = 0; i < pairings.length; i += size) {
+        const mdNum = Math.floor(i / size) + 1;
+        const chunk = pairings.slice(i, i + size);
+        const md1 = [];
+        const md2 = [];
+
+        chunk.forEach(function (p) {
+          const m1 = {
+            leg: 1,
+            matchday: mdNum,
+            home: p.home,
+            homePlayer: p.homePlayer,
+            away: p.away,
+            awayPlayer: p.awayPlayer,
+            key: slugify(p.home) + "__vs__" + slugify(p.away) + "_l1"
+          };
+          const m2 = {
+            leg: 2,
+            matchday: mdNum,
+            home: p.away,
+            homePlayer: p.awayPlayer,
+            away: p.home,
+            awayPlayer: p.homePlayer,
+            key: slugify(p.away) + "__vs__" + slugify(p.home) + "_l2"
+          };
+          md1.push(m1);
+          md2.push(m2);
+          firstLeg.push(m1);
+          secondLeg.push(m2);
+        });
+
+        firstMatchdays.push({ matchday: mdNum, matches: md1 });
+        secondMatchdays.push({ matchday: mdNum, matches: md2 });
+      }
+
+      return {
+        firstLeg: firstLeg,
+        secondLeg: secondLeg,
+        firstMatchdays: firstMatchdays,
+        secondMatchdays: secondMatchdays
+      };
+    }
+
+    function generateFixturesFor(playerList, metaOverride) {
+      const list = playerList || players;
+      const meta = metaOverride || seasonMeta;
+
+      if (meta && meta.useCustomFirstSeason && (meta.seasonNumber || 1) === 1) {
+        const firstMatchdays = [];
+        const secondMatchdays = [];
+        const firstLeg = [];
+        const secondLeg = [];
+        const seenPairs = {};
+
+        CUSTOM_FIRST_LEG_MATCHDAYS.forEach(function (md) {
+          const md1 = [];
+          const md2 = [];
+          md.matches.forEach(function (m) {
+            const homePlayer = findOwnerByTeam(m.home, list);
+            const awayPlayer = findOwnerByTeam(m.away, list);
+            if (!homePlayer || !awayPlayer || homePlayer === awayPlayer) return;
+            seenPairs[[m.home, m.away].sort().join("||")] = true;
+
+            const m1 = {
+              leg: 1, matchday: md.matchday,
+              home: m.home, homePlayer: homePlayer,
+              away: m.away, awayPlayer: awayPlayer,
+              key: slugify(m.home) + "__vs__" + slugify(m.away) + "_l1"
+            };
+            const m2 = {
+              leg: 2, matchday: md.matchday,
+              home: m.away, homePlayer: awayPlayer,
+              away: m.home, awayPlayer: homePlayer,
+              key: slugify(m.away) + "__vs__" + slugify(m.home) + "_l2"
+            };
+            md1.push(m1); md2.push(m2);
+            firstLeg.push(m1); secondLeg.push(m2);
+          });
+          if (md1.length) {
+            firstMatchdays.push({ matchday: md.matchday, matches: md1 });
+            secondMatchdays.push({ matchday: md.matchday, matches: md2 });
+          }
+        });
+
+        const extra = buildCrossPlayerPairings(list).filter(function (p) {
+          return !seenPairs[[p.home, p.away].sort().join("||")];
+        });
+        if (extra.length) {
+          const nextMd = firstMatchdays.length + 1;
+          const ex1 = [];
+          const ex2 = [];
+          extra.forEach(function (p) {
+            const m1 = {
+              leg: 1, matchday: nextMd,
+              home: p.home, homePlayer: p.homePlayer,
+              away: p.away, awayPlayer: p.awayPlayer,
+              key: slugify(p.home) + "__vs__" + slugify(p.away) + "_l1"
+            };
+            const m2 = {
+              leg: 2, matchday: nextMd,
+              home: p.away, homePlayer: p.awayPlayer,
+              away: p.home, awayPlayer: p.homePlayer,
+              key: slugify(p.away) + "__vs__" + slugify(p.home) + "_l2"
+            };
+            ex1.push(m1); ex2.push(m2);
+            firstLeg.push(m1); secondLeg.push(m2);
+          });
+          firstMatchdays.push({ matchday: nextMd, matches: ex1 });
+          secondMatchdays.push({ matchday: nextMd, matches: ex2 });
+        }
+
+        return { firstLeg: firstLeg, secondLeg: secondLeg, firstMatchdays: firstMatchdays, secondMatchdays: secondMatchdays };
+      }
+
+      if (meta && Array.isArray(meta.pairings) && meta.pairings.length > 0) {
+        return groupIntoMatchdays(meta.pairings, 3);
+      }
+
+      return groupIntoMatchdays(shuffleArray(buildCrossPlayerPairings(list)), 3);
+    }
+
+    function generateFixtures() {
+      return generateFixturesFor(players, seasonMeta);
+    }
+    
+    // ============================================================
+    // 4. AUTH
+    // ============================================================
+    function setAuthMsg(err, ok) {
+      document.getElementById("auth-error").textContent = err || "";
+      document.getElementById("auth-ok").textContent = ok || "";
+    }
+
+    function switchAuthTab(tab) {
+      setAuthMsg("", "");
+      const isLogin = tab === "login";
+      document.getElementById("login-form").classList.toggle("hidden", !isLogin);
+      document.getElementById("signup-form").classList.toggle("hidden", isLogin);
+      document.getElementById("switch-login").classList.toggle("active", isLogin);
+      document.getElementById("switch-signup").classList.toggle("active", !isLogin);
+      if (!isLogin) populateTeamSelects("", null);
+    }
+
+    function enterApp(userLabel) {
+      document.getElementById("current-user-name").textContent = userLabel;
+      document.getElementById("auth-screen").classList.add("hidden");
+      document.getElementById("app-screen").classList.remove("hidden");
+
+      if (useFirebase && db) {
+        db.ref("efootballLeague/players").on("value", function (snap) {
+          const data = snap.val();
+          if (data) {
+            players = Object.values(data);
+          } else {
+            const seed = {};
+            DEFAULT_PLAYERS.forEach(function (p) {
+              seed[p.id] = p;
+            });
+            db.ref("efootballLeague/players").set(seed);
+            players = DEFAULT_PLAYERS;
+          }
+          populateTeamSelects("", null);
+          renderAll();
+        });
+        db.ref("efootballLeague/scores").on("value", function (snap) {
+          scores = snap.val() || {};
+          renderAll();
+        });
+        db.ref("efootballLeague/history").on("value", function (snap) {
+          const hist = snap.val();
+          if (hist) {
+            seasonHistory = Array.isArray(hist) ? hist : Object.values(hist);
+            renderWinners();
+          }
+        });
+        db.ref("efootballLeague/seasonMeta").on("value", function (snap) {
+          const meta = snap.val();
+          if (meta) {
+            seasonMeta = meta;
+            renderAll();
+          }
+        });
+      } else {
+        populateTeamSelects("", null);
+        renderAll();
+      }
+    }
+
+    function handleLogin() {
+      setAuthMsg("", "");
+      const email = document.getElementById("login-email").value.trim().toLowerCase();
+      const password = document.getElementById("login-password").value;
+      if (!email || !password) {
+        setAuthMsg("Please enter both email and password.");
+        return;
+      }
+
+      if (useFirebase && auth) {
+        auth.signInWithEmailAndPassword(email, password)
+          .then(function (cred) {
+            enterApp(cred.user.displayName || cred.user.email);
+          })
+          .catch(function (err) {
+            setAuthMsg(err.message);
+          });
+      } else {
+        const acct = localAccounts[email];
+        if (!acct || acct.password !== password) {
+          setAuthMsg("Account not found or wrong password. Tap 'Create Account' first.");
+          return;
+        }
+        localStorage.setItem(KEYS.session, acct.name);
+        enterApp(acct.name);
+      }
+    }
+
+    function handleSignup() {
+      setAuthMsg("", "");
+      const name = document.getElementById("signup-name").value.trim();
+      const email = document.getElementById("signup-email").value.trim().toLowerCase();
+      const password = document.getElementById("signup-password").value;
+      const team1 = document.getElementById("signup-team1").value;
+      const team2 = document.getElementById("signup-team2").value;
+
+      if (!name || !email || !password || !team1 || !team2) {
+        setAuthMsg("Please fill in all fields and pick both teams.");
+        return;
+      }
+      if (team1 === team2) {
+        setAuthMsg("Please pick two different clubs or countries.");
+        return;
+      }
+      if (password.length < 6) {
+        setAuthMsg("Password must be at least 6 characters.");
+        return;
+      }
+
+      const playerId = slugify(name);
+      if (isTeamTakenByOther(team1, playerId)) {
+        setAuthMsg(team1 + " is already taken by another player.");
+        return;
+      }
+      if (isTeamTakenByOther(team2, playerId)) {
+        setAuthMsg(team2 + " is already taken by another player.");
+        return;
+      }
+
+      const newPlayerObj = { id: playerId, name: name, teams: [team1, team2], active: true };
+
+      if (useFirebase && auth && db) {
+        auth.createUserWithEmailAndPassword(email, password)
+          .then(function (cred) {
+            return cred.user.updateProfile({ displayName: name }).then(function () {
+              return db.ref("efootballLeague/players/" + playerId).set(newPlayerObj);
+            });
+          })
+          .then(function () {
+            setAuthMsg("", "Account created!");
+            enterApp(name);
+          })
+          .catch(function (err) {
+            setAuthMsg(err.message);
+          });
+      } else {
+        if (localAccounts[email]) {
+          setAuthMsg("An account with this email already exists. Please Sign In.");
+          return;
+        }
+        localAccounts[email] = { name: name, email: email, password: password };
+        localStorage.setItem(KEYS.accounts, JSON.stringify(localAccounts));
+
+        const existingIdx = players.findIndex(function (p) {
+          return p.id === playerId;
+        });
+        if (existingIdx >= 0) {
+          players[existingIdx] = newPlayerObj;
+        } else {
+          players.push(newPlayerObj);
+        }
+        localStorage.setItem(KEYS.players, JSON.stringify(players));
+
+        localStorage.setItem(KEYS.session, name);
+        enterApp(name);
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem(KEYS.session);
+      if (useFirebase && auth) {
+        auth.signOut();
+      }
+      document.getElementById("app-screen").classList.add("hidden");
+      document.getElementById("auth-screen").classList.remove("hidden");
+      setAuthMsg("", "");
+    }
+
+    if (useFirebase && auth) {
+      auth.onAuthStateChanged(function (user) {
+        if (user) {
+          enterApp(user.displayName || user.email);
+        }
+      });
+    } else {
+      const savedUser = localStorage.getItem(KEYS.session);
+      if (savedUser) {
+        enterApp(savedUser);
+      }
+    }
+    
+    // ============================================================
+    // 5. SCORES, STANDINGS, SEASONS, WINNERS & UI
+    // ============================================================
+    function computeStandings(playerList, scoreMap, mode, fixturesOverride) {
+      const result = fixturesOverride || generateFixturesFor(playerList, seasonMeta);
+      const active = mode === 2 ? result.firstLeg.concat(result.secondLeg) : result.firstLeg;
+      const pStats = {};
+      const tStats = {};
+
+      playerList.forEach(function (p) {
+        if (p.active === false) return;
+        pStats[p.name] = { name: p.name, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+        p.teams.forEach(function (t) {
+          tStats[t] = { name: t, owner: p.name, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 };
+        });
+      });
+
+      function applyMatch(map, hk, ak, hg, ag) {
+        if (!map[hk] || !map[ak]) return;
+        map[hk].p++;
+        map[ak].p++;
+        map[hk].gf += hg;
+        map[hk].ga += ag;
+        map[ak].gf += ag;
+        map[ak].ga += hg;
+        if (hg > ag) {
+          map[hk].w++;
+          map[hk].pts += 3;
+          map[ak].l++;
+        } else if (hg < ag) {
+          map[ak].w++;
+          map[ak].pts += 3;
+          map[hk].l++;
+        } else {
+          map[hk].d++;
+          map[ak].d++;
+          map[hk].pts++;
+          map[ak].pts++;
+        }
+      }
+
+      active.forEach(function (m) {
+        const s = scoreMap[m.key];
+        if (!s || s.h === "" || s.a === "") return;
+        applyMatch(pStats, m.homePlayer, m.awayPlayer, Number(s.h), Number(s.a));
+        applyMatch(tStats, m.home, m.away, Number(s.h), Number(s.a));
+      });
+
+      function sortFn(a, b) {
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        const gdDiff = (b.gf - b.ga) - (a.gf - a.ga);
+        if (gdDiff !== 0) return gdDiff;
+        return b.gf - a.gf;
+      }
+
+      return {
+        playerRows: Object.values(pStats).sort(sortFn),
+        teamRows: Object.values(tStats).sort(sortFn)
+      };
+    }
+
+    function saveSeasonSnapshot() {
+      const seasonNum = seasonMeta.seasonNumber || 1;
+      const defaultLabel = "Season " + seasonNum;
+      const label = prompt("Name this season to archive:", defaultLabel);
+      if (label === null) return;
+
+      const entry = {
+        id: "season-" + Date.now(),
+        label: (label.trim() || defaultLabel),
+        savedAt: new Date().toLocaleString(),
+        legMode: legMode,
+        players: JSON.parse(JSON.stringify(players)),
+        scores: JSON.parse(JSON.stringify(scores)),
+        fixtures: generateFixtures()
+      };
+
+      seasonHistory.unshift(entry);
+      localStorage.setItem(KEYS.history, JSON.stringify(seasonHistory));
+      if (useFirebase && db) {
+        db.ref("efootballLeague/history").set(seasonHistory);
+      }
+      renderWinners();
+      openSeasonWinners();
+    }
+
+    function startNewSeason() {
+      const currentNum = seasonMeta.seasonNumber || 1;
+      const label = prompt("Archive & close Season " + currentNum + " as:", "Season " + currentNum);
+      if (label === null) return;
+
+      const currentFixtures = generateFixtures();
+      seasonHistory.unshift({
+        id: "season-" + Date.now(),
+        label: (label.trim() || ("Season " + currentNum)),
+        savedAt: new Date().toLocaleString(),
+        legMode: legMode,
+        players: JSON.parse(JSON.stringify(players)),
+        scores: JSON.parse(JSON.stringify(scores)),
+        fixtures: currentFixtures
+      });
+
+      const nextNum = currentNum + 1;
+      seasonMeta = {
+        seasonNumber: nextNum,
+        useCustomFirstSeason: false,
+        pairings: shuffleArray(buildCrossPlayerPairings(players))
+      };
+      scores = {};
+
+      localStorage.setItem(KEYS.history, JSON.stringify(seasonHistory));
+      localStorage.setItem(KEYS.seasonMeta, JSON.stringify(seasonMeta));
+      localStorage.setItem(KEYS.scores, JSON.stringify(scores));
+
+      if (useFirebase && db) {
+        db.ref("efootballLeague/history").set(seasonHistory);
+        db.ref("efootballLeague/seasonMeta").set(seasonMeta);
+        db.ref("efootballLeague/scores").set(scores);
+      }
+
+      renderAll();
+      showTab("fixtures", document.querySelector(".tab-btn"));
+    }
+
+    function openSeasonWinners() {
+      const btn = document.getElementById("tab-winners");
+      showTab("winners", btn);
+    }
+
+    function renderWinners() {
+      const container = document.getElementById("winners-list");
+      const currentTable = computeStandings(players, scores, legMode, generateFixtures());
+      const currentChamp = currentTable.playerRows[0];
+      const currentTeamChamp = currentTable.teamRows[0];
+
+      let html =
+        '<div class="season-card" style="border-color:var(--gold);">' +
+          '<div class="season-top">' +
+            '<strong>Season ' + (seasonMeta.seasonNumber || 1) + ' (Active)</strong>' +
+            '<span class="winner-badge">Leader: ' + (currentChamp ? currentChamp.name : "TBD") + '</span>' +
+          '</div>' +
+          '<div style="font-size:0.84rem;color:var(--muted)">' +
+            (currentChamp ? currentChamp.pts + ' pts · GD ' + (currentChamp.gf - currentChamp.ga) : 'No matches played yet') +
+            (currentTeamChamp ? ' · Top Club: ' + currentTeamChamp.name : '') +
+          '</div>' +
+        '</div>';
+
+      if (seasonHistory.length === 0) {
+        html += '<p class="hint" style="text-align:left;">No archived seasons yet. Click <strong>Save Season</strong> or <strong>Start New Season</strong> to store a season and its winner for future review.</p>';
+        container.innerHTML = html;
+        return;
+      }
+
+      html += seasonHistory.map(function (s) {
+        const sPlayers = s.players || players;
+        const sFixtures = s.fixtures || generateFixturesFor(sPlayers, { seasonNumber: 1, useCustomFirstSeason: true });
+        const table = computeStandings(sPlayers, s.scores || {}, s.legMode || 2, sFixtures);
+        const champ = table.playerRows[0];
+        const teamChamp = table.teamRows[0];
+        const rows = table.playerRows.map(function (r, idx) {
+          return (
+            '<tr class="' + (idx === 0 ? "rank-1" : "") + '">' +
+              '<td>' + (idx + 1) + '</td>' +
+              '<td class="left"><strong>' + r.name + '</strong></td>' +
+              '<td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+              '<td>' + (r.gf - r.ga) + '</td><td><strong>' + r.pts + '</strong></td>' +
+            '</tr>'
+          );
+        }).join("");
+
+        return (
+          '<div class="season-card">' +
+            '<div class="season-top">' +
+              '<div>' +
+                '<strong>' + s.label + '</strong>' +
+                '<div style="font-size:0.74rem;color:var(--muted)">' + (s.savedAt || "") + '</div>' +
+              '</div>' +
+              '<span class="winner-badge">Winner: ' + (champ ? champ.name : "N/A") + '</span>' +
+            '</div>' +
+            '<div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">' +
+              (champ ? 'Champion: ' + champ.name + ' (' + champ.pts + ' pts)' : '') +
+              (teamChamp ? ' · Best Team: ' + teamChamp.name + ' (' + teamChamp.owner + ')' : '') +
+            '</div>' +
+            '<div class="table-wrap">' +
+              '<table>' +
+                '<thead><tr><th>#</th><th class="left">Player</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead>' +
+                '<tbody>' + rows + '</tbody>' +
+              '</table>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      container.innerHTML = html;
+    }
+
+    function setMode(mode) {
+      legMode = mode;
+      document.getElementById("leg-1").classList.toggle("active", mode === 1);
+      document.getElementById("leg-2").classList.toggle("active", mode === 2);
+      renderAll();
+    }
+
+    function saveScore(matchKey, side, val) {
+      if (!scores[matchKey]) {
+        scores[matchKey] = { h: "", a: "" };
+      }
+      scores[matchKey][side] = val === "" ? "" : Math.max(0, parseInt(val, 10));
+      if (useFirebase && db) {
+        db.ref("efootballLeague/scores/" + matchKey).set(scores[matchKey]);
+      } else {
+        localStorage.setItem(KEYS.scores, JSON.stringify(scores));
+      }
+      renderStandings();
+      renderWinners();
+    }
+
+    function resetScores() {
+      if (!confirm("Reset all match scores?")) return;
+      scores = {};
+      if (useFirebase && db) {
+        db.ref("efootballLeague/scores").set(scores);
+      } else {
+        localStorage.setItem(KEYS.scores, JSON.stringify(scores));
+      }
+      renderAll();
+    }
+
+    function togglePlayerActive(playerId) {
+      const idx = players.findIndex(function (p) {
+        return p.id === playerId;
+      });
+      if (idx === -1) return;
+
+      const current = players[idx].active !== false;
+      players[idx].active = !current;
+
+      if (useFirebase && db) {
+        db.ref("efootballLeague/players/" + players[idx].id + "/active").set(players[idx].active);
+      } else {
+        localStorage.setItem(KEYS.players, JSON.stringify(players));
+      }
+      renderAll();
+    }
+
+    function renderMatchdayCard(legLabel, md, startNum) {
+      const rows = md.matches.map(function (m, idx) {
+        const s = scores[m.key] || { h: "", a: "" };
+        return (
+          '<div class="fixture-row">' +
+            '<div class="match-no">#' + (startNum + idx) + '</div>' +
+            '<div class="team-home">' + m.home + '<span class="player-tag">' + m.homePlayer + '</span></div>' +
+            '<input type="number" min="0" value="' + s.h + '" oninput="saveScore(\'' + m.key + '\', \'h\', this.value)" />' +
+            '<div class="vs">vs</div>' +
+            '<input type="number" min="0" value="' + s.a + '" oninput="saveScore(\'' + m.key + '\', \'a\', this.value)" />' +
+            '<div class="team-away">' + m.away + '<span class="player-tag">' + m.awayPlayer + '</span></div>' +
+          '</div>'
+        );
+      }).join("");
+
+      return (
+        '<div class="matchday-card">' +
+          '<div class="leg-heading">' + legLabel + ' · Matchday ' + md.matchday + ' (' + md.matches.length + ' matches)</div>' +
+          rows +
+        '</div>'
+      );
+    }
+    
+    function renderFixtures() {
+      const result = generateFixtures();
+      const activeCount = players.filter(function (p) {
+        return p.active !== false;
+      }).length;
+      const total = legMode === 2 ? result.firstLeg.length + result.secondLeg.length : result.firstLeg.length;
+      document.getElementById("league-summary").textContent =
+        "Season " + (seasonMeta.seasonNumber || 1) + " · " +
+        activeCount + " Active Players · " + result.firstMatchdays.length + " Matchdays/Leg · " + total + " Matches";
+
+      let matchNum = 1;
+      let html = "";
+
+      result.firstMatchdays.forEach(function (md) {
+        html += renderMatchdayCard("1st Leg", md, matchNum);
+        matchNum += md.matches.length;
+      });
+
+      if (legMode === 2) {
+        result.secondMatchdays.forEach(function (md) {
+          html += renderMatchdayCard("2nd Leg", md, matchNum);
+          matchNum += md.matches.length;
+        });
+      }
+
+      document.getElementById("fixture-list").innerHTML = html || '<p class="hint">Activate at least 2 players to generate matchdays.</p>';
+    }
+
+    function renderStandings() {
+      const table = computeStandings(players, scores, legMode, generateFixtures());
+
+      document.getElementById("player-standings").innerHTML = table.playerRows.map(function (r, i) {
+        return (
+          '<tr class="' + (i === 0 ? "rank-1" : "") + '">' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td class="left"><strong>' + r.name + '</strong></td>' +
+            '<td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+            '<td>' + r.gf + '</td><td>' + r.ga + '</td><td>' + (r.gf - r.ga) + '</td>' +
+            '<td><strong>' + r.pts + '</strong></td>' +
+          '</tr>'
+        );
+      }).join("");
+
+      document.getElementById("team-standings").innerHTML = table.teamRows.map(function (r, i) {
+        return (
+          '<tr class="' + (i === 0 ? "rank-1" : "") + '">' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td class="left"><strong>' + r.name + '</strong> <span style="color:var(--muted);font-size:0.74rem">(' + r.owner + ')</span></td>' +
+            '<td>' + r.p + '</td><td>' + r.w + '</td><td>' + r.d + '</td><td>' + r.l + '</td>' +
+            '<td>' + r.gf + '</td><td>' + r.ga + '</td><td>' + (r.gf - r.ga) + '</td>' +
+            '<td><strong>' + r.pts + '</strong></td>' +
+          '</tr>'
+        );
+      }).join("");
+    }
+
+    function renderRoster() {
+      document.getElementById("roster-list").innerHTML = players.map(function (p) {
+        const isActive = p.active !== false;
+        return (
+          '<div class="player-card' + (isActive ? "" : " inactive") + '">' +
+            '<div>' +
+              '<strong>' + p.name + '</strong>' +
+              '<div style="font-size:0.8rem;color:var(--muted)">' + p.teams.join(" · ") + '</div>' +
+            '</div>' +
+            '<button class="btn btn-secondary btn-sm" style="width:auto;margin:0;color:' + (isActive ? "var(--accent-2)" : "var(--danger)") + '" onclick="togglePlayerActive(\'' + p.id + '\')">' +
+              (isActive ? "Active · Deactivate" : "Inactive · Activate") +
+            '</button>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderAll() {
+      renderFixtures();
+      renderStandings();
+      renderRoster();
+      renderWinners();
+    }
+
+    function showTab(id, btn) {
+      ["fixtures", "players", "teams", "roster", "winners"].forEach(function (t) {
+        document.getElementById(t).classList.add("hidden");
+      });
+      document.getElementById(id).classList.remove("hidden");
+      document.querySelectorAll(".tab-btn").forEach(function (b) {
+        b.classList.remove("active");
+      });
+      btn.classList.add("active");
     }
   </script>
 </body>
