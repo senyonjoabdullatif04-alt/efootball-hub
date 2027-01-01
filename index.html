@@ -288,7 +288,7 @@
     const firebaseConfig = {
       apiKey: "AIzaSyDyyBOmxP7XBBUvOQqrIO5Hq3lXUILgfTE",
       authDomain: "efootball-league-d85f9.firebaseapp.com",
-      databaseurl: "https://efootball-league-d85f9-default-rtdb.firebaseio.com",
+      databaseURL: "https://efootball-league-d85f9-default-rtdb.firebaseio.com",
       projectId: "efootball-league-d85f9",
       storageBucket: "efootball-league-d85f9.firebasestorage.app",
       messagingSenderId: "1080255152037",
@@ -681,7 +681,7 @@
       if (useFirebase && db) {
         db.ref("efootballLeague/players").on("value", function (snap) {
           const data = snap.val();
-          plyers = data ? Object.values(data) : [];
+          players = data ? Object.values(data) : [];
           populateTeamSelects("", null);
           renderAll();
         });
