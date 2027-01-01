@@ -346,11 +346,7 @@
     // ============================================================
     // 3. PLAYERS, CUSTOM MATCHDAYS, SEASON META & STORAGE
     // ============================================================
-    const DEFAULT_PLAYERS = [
-      { id: "kajaaya", name: "Kajaaya", teams: ["Barcelona", "Arsenal"], active: true },
-      { id: "huzair", name: "Huzair", teams: ["Liverpool", "Tottenham Hotspur"], active: true },
-      { id: "abdul-latif", name: "Abdul Latif", teams: ["Real Madrid", "Bayern Munich"], active: true }
-    ];
+    const DEFAULT_PLAYERS = [];
     const CUSTOM_FIRST_LEG_MATCHDAYS = [
       {
         matchday: 1,
@@ -685,16 +681,7 @@
       if (useFirebase && db) {
         db.ref("efootballLeague/players").on("value", function (snap) {
           const data = snap.val();
-          if (data) {
-            players = Object.values(data);
-          } else {
-            const seed = {};
-            DEFAULT_PLAYERS.forEach(function (p) {
-              seed[p.id] = p;
-            });
-            db.ref("efootballLeague/players").set(seed);
-            players = DEFAULT_PLAYERS;
-          }
+          plyers = data ? Object.values(data) : [];
           populateTeamSelects("", null);
           renderAll();
         });
